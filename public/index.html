@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Store — Módulo 7</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #f5f5f7;
+      --white:   #ffffff;
+      --gray1:   #1d1d1f;
+      --gray2:   #6e6e73;
+      --gray3:   #d2d2d7;
+      --gray4:   #f5f5f7;
+      --accent:  #0071e3;
+      --accent2: #005bb5;
+      --red:     #ff3b30;
+      --green:   #34c759;
+      --radius:  14px;
+      --shadow:  0 4px 24px rgba(0,0,0,.08);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--gray1);
+      min-height: 100vh;
+    }
+
+    /* ── Nav ──────────────────────────────────────────────────── */
+    nav {
+      background: rgba(255,255,255,.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--gray3);
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 52px;
+    }
+    .nav-logo { font-size: 22px; font-weight: 500; letter-spacing: -.5px; }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links button {
+      background: none; border: none; cursor: pointer;
+      font-size: 14px; color: var(--gray2);
+      transition: color .2s;
+    }
+    .nav-links button:hover,
+    .nav-links button.active { color: var(--gray1); }
+    .cart-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 20px; padding: 6px 16px; cursor: pointer;
+      font-size: 14px; font-weight: 500; transition: background .2s;
+      position: relative;
+    }
+    .cart-btn:hover { background: var(--accent2); }
+    .cart-count {
+      background: var(--red); color: #fff;
+      border-radius: 50%; width: 18px; height: 18px;
+      font-size: 11px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+    }
+
+    /* ── Main / Views ─────────────────────────────────────────── */
+    main { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── Page Header ─────────────────────────────────────────── */
+    .page-header { margin-bottom: 36px; }
+    .page-header h1 { font-size: 36px; font-weight: 700; letter-spacing: -.5px; }
+    .page-header p  { color: var(--gray2); margin-top: 6px; font-size: 16px; }
+
+    /* ── Productos Grid ──────────────────────────────────────── */
+    .productos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      display: flex; flex-direction: column;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px rgba(0,0,0,.12); }
+    .card-emoji  { font-size: 48px; margin-bottom: 12px; }
+    .card-name   { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .card-price  { font-size: 20px; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
+    .card-stock  { font-size: 13px; color: var(--gray2); margin-bottom: 16px; }
+    .card-stock.low { color: var(--red); font-weight: 600; }
+    .qty-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--gray3);
+      background: none; cursor: pointer; font-size: 16px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s;
+    }
+    .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .qty-input {
+      width: 40px; text-align: center; border: 1.5px solid var(--gray3);
+      border-radius: 6px; padding: 3px; font-size: 14px;
+    }
+    .add-btn {
+      width: 100%; background: var(--accent); color: #fff;
+      border: none; border-radius: 8px; padding: 10px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: background .2s;
+    }
+    .add-btn:hover { background: var(--accent2); }
+    .add-btn:disabled { background: var(--gray3); cursor: not-allowed; }
+
+    /* ── Admin panel ─────────────────────────────────────────── */
+    .admin-section {
+      background: var(--white); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px;
+    }
+    .admin-section h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 12px; font-weight: 600; color: var(--gray2); text-transform: uppercase; letter-spacing: .5px; }
+    .form-field input, .form-field select {
+      border: 1.5px solid var(--gray3); border-radius: 8px;
+      padding: 8px 12px; font-size: 14px; outline: none;
+      transition: border-color .2s;
+    }
+    .form-field input:focus { border-color: var(--accent); }
+    .form-actions { margin-top: 16px; display: flex; gap: 10px; }
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; padding: 10px 20px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-danger {
+      background: var(--red); color: #fff; border: none;
+      border-radius: 8px; padding: 10px 20px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-secondary {
+      background: none; color: var(--accent); border: 1.5px solid var(--accent);
+      border-radius: 8px; padding: 9px 20px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    /* ── Table ───────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--gray2); text-transform: uppercase; letter-spacing: .5px; border-bottom: 1.5px solid var(--gray3); }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--gray3); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--gray4); }
+    .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 20px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge-green { background: #d4f5dc; color: #1a7f3c; }
+    .badge-red   { background: #fde8e8; color: #c0392b; }
+    .badge-gray  { background: #e5e5ea; color: #636366; }
+    .tbl-action  {
+      background: none; border: none; cursor: pointer;
+      color: var(--accent); font-size: 13px; text-decoration: underline;
+    }
+    .tbl-action.danger { color: var(--red); }
+
+    /* ── Carrito (sidebar drawer) ────────────────────────────── */
+    .drawer-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.4); z-index: 200;
+    }
+    .drawer-overlay.open { display: block; }
+    .drawer {
+      position: fixed; right: 0; top: 0; bottom: 0;
+      width: 420px; max-width: 95vw;
+      background: var(--white); box-shadow: -8px 0 40px rgba(0,0,0,.15);
+      z-index: 201; display: flex; flex-direction: column;
+      transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 20px 24px; border-bottom: 1px solid var(--gray3);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-header h2 { font-size: 20px; font-weight: 700; }
+    .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--gray2); }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 24px; }
+    .cart-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 14px 0; border-bottom: 1px solid var(--gray3);
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .ci-emoji  { font-size: 36px; flex-shrink: 0; }
+    .ci-info   { flex: 1; }
+    .ci-name   { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .ci-price  { font-size: 13px; color: var(--gray2); }
+    .ci-qty    { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .ci-remove { background: none; border: none; color: var(--red); cursor: pointer; font-size: 18px; flex-shrink: 0; }
+    .cart-empty { text-align: center; color: var(--gray2); padding: 60px 0; font-size: 15px; }
+    .drawer-footer {
+      padding: 20px 24px; border-top: 1px solid var(--gray3);
+    }
+    .total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .total-label { font-size: 16px; font-weight: 600; }
+    .total-amount { font-size: 24px; font-weight: 700; color: var(--accent); }
+    .buy-btn {
+      width: 100%; background: var(--accent); color: #fff;
+      border: none; border-radius: 12px; padding: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      transition: background .2s;
+    }
+    .buy-btn:hover { background: var(--accent2); }
+    .buy-btn:disabled { background: var(--gray3); cursor: not-allowed; }
+
+    /* ── Confirmación modal ──────────────────────────────────── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.5); z-index: 300;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white); border-radius: 20px;
+      padding: 40px; max-width: 440px; width: 90%;
+      text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      animation: pop .3s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-icon { font-size: 64px; margin-bottom: 16px; }
+    .modal h2   { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .modal p    { color: var(--gray2); font-size: 15px; margin-bottom: 24px; }
+    .modal-id   { font-size: 13px; color: var(--gray2); margin-bottom: 4px; }
+    .modal-total { font-size: 32px; font-weight: 700; color: var(--accent); margin-bottom: 24px; }
+    .modal-btn {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 12px; padding: 12px 32px;
+      font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+
+    /* ── Ventas view ─────────────────────────────────────────── */
+    .ventas-card {
+      background: var(--white); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 24px; margin-bottom: 16px;
+    }
+    .venta-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .venta-id   { font-size: 16px; font-weight: 700; }
+    .venta-date { font-size: 13px; color: var(--gray2); }
+    .venta-total { font-size: 22px; font-weight: 700; color: var(--accent); }
+
+    /* ── Toast ───────────────────────────────────────────────── */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--gray1); color: #fff; padding: 12px 20px;
+      border-radius: 10px; font-size: 14px; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,.25);
+      animation: slideIn .3s ease;
+      max-width: 320px;
+    }
+    .toast.success { background: var(--green); }
+    .toast.error   { background: var(--red); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ── Loading ─────────────────────────────────────────────── */
+    .loading { text-align: center; padding: 60px; color: var(--gray2); font-size: 15px; }
+    .spinner { display: inline-block; width: 32px; height: 32px; border: 3px solid var(--gray3); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 640px) {
+      nav { padding: 0 16px; }
+      .nav-links { display: none; }
+      main { padding: 24px 12px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────────────────────── -->
+<nav>
+  <span class="nav-logo">🍎</span>
+  <div class="nav-links">
+    <button onclick="showView('productos')" class="active" id="nav-productos">Productos</button>
+    <button onclick="showView('admin')"     id="nav-admin">Administrar</button>
+    <button onclick="showView('ventas')"    id="nav-ventas">Ventas</button>
+  </div>
+  <button class="cart-btn" onclick="toggleCart()">
+    🛒 Carrito
+    <span class="cart-count" id="cart-count">0</span>
+  </button>
+</nav>
+
+<!-- ── Main Content ───────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- PRODUCTOS -->
+  <div class="view active" id="view-productos">
+    <div class="page-header">
+      <h1>Tienda Apple</h1>
+      <p>Explora y agrega productos a tu carrito</p>
+    </div>
+    <div id="productos-grid" class="productos-grid">
+      <div class="loading"><div class="spinner"></div><br>Cargando productos…</div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="view" id="view-admin">
+    <div class="page-header">
+      <h1>Administración</h1>
+      <p>Gestiona el catálogo de productos (CRUD)</p>
+    </div>
+
+    <!-- Crear -->
+    <div class="admin-section">
+      <h2>➕ Crear Producto</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label>Nombre</label>
+          <input type="text" id="new-nombre" placeholder="MacBook Pro 16"" />
+        </div>
+        <div class="form-field">
+          <label>Precio (USD)</label>
+          <input type="number" id="new-precio" placeholder="999.90" min="0" step="0.01" />
+        </div>
+        <div class="form-field">
+          <label>Stock</label>
+          <input type="number" id="new-stock" placeholder="10" min="0" />
+        </div>
+        <div class="form-field">
+          <label>Activo</label>
+          <select id="new-activo">
+            <option value="true">Sí</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" onclick="crearProducto()">Crear Producto</button>
+      </div>
+    </div>
+
+    <!-- Tabla editable -->
+    <div class="admin-section">
+      <h2>📋 Catálogo completo</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Activo</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tbody">
+            <tr><td colspan="6" class="loading">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENTAS -->
+  <div class="view" id="view-ventas">
+    <div class="page-header">
+      <h1>Historial de Ventas</h1>
+      <p>Todas las transacciones registradas</p>
+    </div>
+    <div id="ventas-list">
+      <div class="loading"><div class="spinner"></div><br>Cargando ventas…</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Carrito Drawer ─────────────────────────────────────────────────────── -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="toggleCart()"></div>
+<div class="drawer" id="cart-drawer">
+  <div class="drawer-header">
+    <h2>🛒 Tu Carrito</h2>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="drawer-body" id="cart-body">
+    <p class="cart-empty">Tu carrito está vacío</p>
+  </div>
+  <div class="drawer-footer">
+    <div class="total-row">
+      <span class="total-label">Total</span>
+      <span class="total-amount" id="cart-total">$0.00</span>
+    </div>
+    <button class="buy-btn" id="buy-btn" onclick="comprar()" disabled>
+      Comprar ahora →
+    </button>
+  </div>
+</div>
+
+<!-- ── Modal Confirmación ─────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <h2>¡Compra exitosa!</h2>
+    <p>Tu pedido fue registrado correctamente.</p>
+    <div class="modal-id" id="modal-id">Orden #—</div>
+    <div class="modal-total" id="modal-total">$0.00</div>
+    <button class="modal-btn" onclick="closeModal()">Seguir comprando</button>
+  </div>
+</div>
+
+<!-- ── Toast container ───────────────────────────────────────────────────── -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// Estado global
+// ══════════════════════════════════════════════════════════════════════════════
+let productos = [];
+let carrito   = []; // [{ producto, cantidad }]
+
+// Emojis por categoría
+const EMOJIS = {
+  'macbook': '💻', 'imac': '🖥️', 'mac pro': '🖥️', 'mac mini': '🖥️',
+  'iphone': '📱', 'ipad': '📱', 'watch': '⌚',
+  'airpods max': '🎧', 'airpods': '🎵', 'default': '📦',
+};
+function getEmoji(nombre) {
+  const n = nombre.toLowerCase();
+  for (const [k, e] of Object.entries(EMOJIS)) {
+    if (n.includes(k)) return e;
+  }
+  return EMOJIS.default;
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+function toast(msg, type = 'default', ms = 3000) {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`nav-${name}`).classList.add('active');
+  if (name === 'ventas') loadVentas();
+  if (name === 'admin')  renderAdminTable();
+}
+
+// ── API helpers ───────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const res  = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error desconocido');
+  return data;
+}
+
+// ── Productos ─────────────────────────────────────────────────────────────
+async function loadProductos() {
+  try {
+    productos = await api('GET', '/productos');
+    renderGrid();
+    renderAdminTable();
+  } catch (e) {
+    document.getElementById('productos-grid').innerHTML =
+      `<p style="color:var(--red)">Error: ${e.message}</p>`;
+  }
+}
+
+function renderGrid() {
+  const grid = document.getElementById('productos-grid');
+  if (!productos.length) { grid.innerHTML = '<p>No hay productos.</p>'; return; }
+  grid.innerHTML = productos.map(p => `
+    <div class="card" id="card-${p.id_producto}">
+      <div class="card-emoji">${getEmoji(p.nombre)}</div>
+      <div class="card-name">${p.nombre}</div>
+      <div class="card-price">$${parseFloat(p.precio).toFixed(2)}</div>
+      <div class="card-stock ${p.stock <= 2 ? 'low' : ''}">
+        ${p.stock === 0 ? '❌ Sin stock' : p.stock <= 2 ? `⚠️ Últimas ${p.stock} unidades` : `✅ ${p.stock} disponibles`}
+      </div>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="changeQty(${p.id_producto}, -1)">−</button>
+        <input class="qty-input" type="number" id="qty-${p.id_producto}" value="1" min="1" max="${p.stock}" />
+        <button class="qty-btn" onclick="changeQty(${p.id_producto}, 1)">+</button>
+      </div>
+      <button class="add-btn" ${p.stock === 0 ? 'disabled' : ''} onclick="addToCart(${p.id_producto})">
+        ${p.stock === 0 ? 'Sin stock' : 'Agregar al carrito'}
+      </button>
+    </div>
+  `).join('');
+}
+
+function changeQty(id, delta) {
+  const input = document.getElementById(`qty-${id}`);
+  const p     = productos.find(x => x.id_producto === id);
+  const val   = Math.max(1, Math.min(p.stock, parseInt(input.value) + delta));
+  input.value = val;
+}
+
+// ── Carrito ───────────────────────────────────────────────────────────────
+function addToCart(id) {
+  const p   = productos.find(x => x.id_producto === id);
+  const qty = parseInt(document.getElementById(`qty-${id}`).value);
+  if (!p || qty < 1) return;
+
+  const existing = carrito.find(i => i.producto.id_producto === id);
+  const total_en_carrito = (existing ? existing.cantidad : 0) + qty;
+
+  if (total_en_carrito > p.stock) {
+    toast(`Stock máximo: ${p.stock} unidades`, 'error'); return;
+  }
+  if (existing) {
+    existing.cantidad += qty;
+  } else {
+    carrito.push({ producto: p, cantidad: qty });
+  }
+  renderCart();
+  toast(`${getEmoji(p.nombre)} ${p.nombre} agregado`, 'success');
+}
+
+function removeFromCart(id) {
+  carrito = carrito.filter(i => i.producto.id_producto !== id);
+  renderCart();
+}
+
+function changeCartQty(id, delta) {
+  const item = carrito.find(i => i.producto.id_producto === id);
+  if (!item) return;
+  item.cantidad = Math.max(1, Math.min(item.producto.stock, item.cantidad + delta));
+  renderCart();
+}
+
+function renderCart() {
+  const body  = document.getElementById('cart-body');
+  const count = carrito.reduce((s, i) => s + i.cantidad, 0);
+  const total = carrito.reduce((s, i) => s + i.cantidad * parseFloat(i.producto.precio), 0);
+
+  document.getElementById('cart-count').textContent = count;
+  document.getElementById('cart-total').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('buy-btn').disabled = carrito.length === 0;
+
+  if (!carrito.length) {
+    body.innerHTML = '<p class="cart-empty">Tu carrito está vacío 🛍️</p>';
+    return;
+  }
+  body.innerHTML = carrito.map(i => `
+    <div class="cart-item">
+      <div class="ci-emoji">${getEmoji(i.producto.nombre)}</div>
+      <div class="ci-info">
+        <div class="ci-name">${i.producto.nombre}</div>
+        <div class="ci-price">$${parseFloat(i.producto.precio).toFixed(2)} c/u</div>
+        <div class="ci-qty">
+          <button class="qty-btn" onclick="changeCartQty(${i.producto.id_producto}, -1)">−</button>
+          <span>${i.cantidad}</span>
+          <button class="qty-btn" onclick="changeCartQty(${i.producto.id_producto}, 1)">+</button>
+          <span style="margin-left:auto;font-weight:700">$${(i.cantidad * parseFloat(i.producto.precio)).toFixed(2)}</span>
+        </div>
+      </div>
+      <button class="ci-remove" onclick="removeFromCart(${i.producto.id_producto})">🗑</button>
+    </div>
+  `).join('');
+}
+
+function toggleCart() {
+  document.getElementById('cart-drawer').classList.toggle('open');
+  document.getElementById('drawer-overlay').classList.toggle('open');
+}
+
+// ── Compra (POST /venta) ──────────────────────────────────────────────────
+async function comprar() {
+  if (!carrito.length) return;
+  const btn = document.getElementById('buy-btn');
+  btn.disabled = true;
+  btn.textContent = 'Procesando…';
+
+  const items = carrito.map(i => ({
+    id_producto: i.producto.id_producto,
+    cantidad:    i.cantidad,
+    precio_unit: parseFloat(i.producto.precio),
+  }));
+
+  try {
+    const res = await api('POST', '/venta', { items });
+
+    // Éxito — mostrar modal
+    document.getElementById('modal-id').textContent    = `Orden #${res.id_venta}`;
+    document.getElementById('modal-total').textContent = `$${res.total.toFixed(2)}`;
+    document.getElementById('modal-overlay').classList.add('open');
+
+    carrito = [];
+    renderCart();
+    toggleCart();
+    await loadProductos(); // Refresca stock
+  } catch (e) {
+    toast(`Error: ${e.message}`, 'error', 5000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Comprar ahora →';
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ── Admin ─────────────────────────────────────────────────────────────────
+function renderAdminTable() {
+  const tbody = document.getElementById('admin-tbody');
+  if (!productos.length) { tbody.innerHTML = '<tr><td colspan="6">Sin datos</td></tr>'; return; }
+  tbody.innerHTML = productos.map(p => `
+    <tr id="row-${p.id_producto}">
+      <td>#${p.id_producto}</td>
+      <td><input style="border:none;background:transparent;width:100%;font-size:14px" value="${p.nombre}" id="edit-nombre-${p.id_producto}" /></td>
+      <td><input type="number" style="border:none;background:transparent;width:80px;font-size:14px" value="${parseFloat(p.precio).toFixed(2)}" id="edit-precio-${p.id_producto}" /></td>
+      <td><input type="number" style="border:none;background:transparent;width:60px;font-size:14px" value="${p.stock}" id="edit-stock-${p.id_producto}" /></td>
+      <td>
+        <span class="badge ${p.activo ? 'badge-green' : 'badge-red'}">
+          ${p.activo ? 'Activo' : 'Inactivo'}
+        </span>
+      </td>
+      <td style="display:flex;gap:8px">
+        <button class="tbl-action" onclick="actualizarProducto(${p.id_producto})">Guardar</button>
+        <button class="tbl-action danger" onclick="eliminarProducto(${p.id_producto})">Eliminar</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function crearProducto() {
+  const nombre = document.getElementById('new-nombre').value.trim();
+  const precio = parseFloat(document.getElementById('new-precio').value);
+  const stock  = parseInt(document.getElementById('new-stock').value) || 0;
+  const activo = document.getElementById('new-activo').value === 'true';
+
+  if (!nombre || isNaN(precio)) { toast('Nombre y precio requeridos', 'error'); return; }
+
+  try {
+    await api('POST', '/producto', { nombre, precio, activo, stock });
+    toast('Producto creado ✓', 'success');
+    document.getElementById('new-nombre').value = '';
+    document.getElementById('new-precio').value = '';
+    document.getElementById('new-stock').value  = '';
+    await loadProductos();
+  } catch (e) {
+    toast(`Error: ${e.message}`, 'error');
+  }
+}
+
+async function actualizarProducto(id) {
+  const nombre = document.getElementById(`edit-nombre-${id}`).value.trim();
+  const precio = parseFloat(document.getElementById(`edit-precio-${id}`).value);
+  const stock  = parseInt(document.getElementById(`edit-stock-${id}`).value);
+
+  try {
+    await api('PUT', '/producto', { id_producto: id, nombre, precio, stock });
+    toast('Producto actualizado ✓', 'success');
+    await loadProductos();
+  } catch (e) {
+    toast(`Error: ${e.message}`, 'error');
+  }
+}
+
+async function eliminarProducto(id) {
+  if (!confirm(`¿Eliminar producto #${id}?`)) return;
+  try {
+    await api('DELETE', '/producto', { id_producto: id });
+    toast('Producto eliminado', 'success');
+    await loadProductos();
+  } catch (e) {
+    toast(`Error: ${e.message}`, 'error');
+  }
+}
+
+// ── Ventas ────────────────────────────────────────────────────────────────
+async function loadVentas() {
+  const list = document.getElementById('ventas-list');
+  list.innerHTML = '<div class="loading"><div class="spinner"></div><br>Cargando…</div>';
+  try {
+    const ventas = await api('GET', '/ventas');
+    if (!ventas.length) { list.innerHTML = '<p style="color:var(--gray2)">No hay ventas aún.</p>'; return; }
+    list.innerHTML = ventas.map(v => `
+      <div class="ventas-card">
+        <div class="venta-header">
+          <div>
+            <div class="venta-id">Orden #${v.id_venta}</div>
+            <div class="venta-date">${new Date(v.fecha).toLocaleString('es-CL')}</div>
+          </div>
+          <div class="venta-total">$${parseFloat(v.total).toFixed(2)}</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio unit.</th><th>Subtotal</th></tr></thead>
+            <tbody>
+              ${(v.items || []).map(i => `
+                <tr>
+                  <td>${i.producto?.nombre || 'Producto eliminado'}</td>
+                  <td>${i.cantidad}</td>
+                  <td>$${parseFloat(i.precio_unit).toFixed(2)}</td>
+                  <td><strong>$${parseFloat(i.subtotal).toFixed(2)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    list.innerHTML = `<p style="color:var(--red)">Error: ${e.message}</p>`;
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadProductos();
+</script>
+</body>
+</html>
